@@ -1,0 +1,67 @@
+name: CI
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Verify the offline trace and negative controls
+        run: |
+          python scripts/test_history.py -v
+          python scripts/history.py --check evidence/history.json.gz
+          node --check src/main/resources/static/lab.js
+      - name: Boot PostgreSQL on loopback for the integration tests
+        run: |
+          python scripts/configure.py
+          docker compose config -q
+          docker compose -f compose.yaml -f compose.test.yaml up -d --wait db
+      - name: Run integration and process-failure tests
+        env:
+          DB_URL: jdbc:postgresql://127.0.0.1:55432/ledger
+          DB_USER: ledger
+        run: |
+          set -a
+          source .env
+          set +a
+          mvn -B -ntp verify
+          python scripts/pack.py
+          (cd target && sha256sum -c ledger-replay-deploy.tar.gz.sha256)
+      - name: Exercise the constrained containers and restart recovery
+        run: |
+          docker compose up --build -d --wait db
+          RELAY_ENABLED=false docker compose up --build -d app
+          python scripts/probe.py --key ci-restart --paused
+          docker compose stop app
+          docker compose restart db
+          docker compose up -d --wait db
+          docker compose up -d app
+          python scripts/probe.py --key ci-restart --expect-replay
+      - name: Check new concurrent histories and run a short workload
+        run: |
+          python scripts/history.py --rounds 12
+          python scripts/load.py --keys 240
+          docker compose stats --no-stream
+          for service in app db; do
+            docker inspect --format '{{.Name}} memory={{.HostConfig.Memory}} nanocpus={{.HostConfig.NanoCpus}} oom={{.State.OOMKilled}}' "$(docker compose ps -q "$service")"
+          done
+      - name: Show container diagnostics on failure
+        if: failure()
+        run: docker compose logs --tail 60
+      - name: Stop disposable CI containers
+        if: always()
+        run: docker compose down --remove-orphans

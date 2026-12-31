@@ -1,0 +1,67 @@
+name: ledger-replay
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ledger
+      POSTGRES_USER: ledger
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Run python3 scripts/configure.py first}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - max_connections=30
+      - -c
+      - work_mem=2MB
+      - -c
+      - maintenance_work_mem=32MB
+      - -c
+      - jit=off
+    volumes:
+      - ledger-db:/var/lib/postgresql/data
+    mem_limit: 384m
+    cpus: 0.75
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ledger -d ledger"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    networks: [lab]
+    logging:
+      options:
+        max-size: 5m
+        max-file: "2"
+  app:
+    build: .
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/ledger
+      DB_USER: ledger
+      DB_PASSWORD: ${DB_PASSWORD:?Run python3 scripts/configure.py first}
+      POOL_SIZE: "6"
+      RELAY_BATCHES: ${RELAY_BATCHES:-8}
+      RELAY_ENABLED: ${RELAY_ENABLED:-true}
+      BIND_ADDRESS: 0.0.0.0
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${LAB_PORT:-8080}:8080"
+    mem_limit: 512m
+    cpus: 1.0
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=32m
+    cap_drop: ["ALL"]
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 20s
+    networks: [lab]
+    logging:
+      options:
+        max-size: 5m
+        max-file: "2"
+networks:
+  lab:
+volumes:
+  ledger-db:
