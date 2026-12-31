@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Ledger Replay · Transfer lab</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="lab.js"></script>
+</head>
+<body>
+  <header><nav>
+    <span class="brand"><img src="mark.svg" alt="">Ledger Replay</span>
+    <span class="edition">Transfer lab</span>
+    <span class="state" id="health" role="status">Connecting</span>
+  </nav></header>
+  <main>
+    <div class="title"><div><h1>One transfer, many attempts</h1>
+      <p>Send a request, race identical copies or change the amount under the same key.</p></div>
+      <span class="demo">Simulated accounts · cents</span></div>
+    <div class="layout">
+      <section class="panel command">
+        <h2>Transfer request</h2>
+        <div class="pair">
+          <label for="from">From<select id="from"></select></label>
+          <span class="arrow" aria-hidden="true">→</span>
+          <label for="to">To<select id="to"></select></label>
+        </div>
+        <label for="amount">Amount in cents</label>
+        <input id="amount" type="number" inputmode="numeric" min="1" max="1000000000" step="1" value="1300">
+        <div class="key"><span>Idempotency key</span><code id="key"></code></div>
+        <div class="actions">
+          <button class="primary" id="send" disabled>Send once</button>
+          <button class="dark" id="race" disabled>Race 8 copies</button>
+          <button id="retry" disabled>Repeat request</button>
+          <button id="change" disabled>Change +1 cent</button>
+        </div>
+        <button id="fresh" class="link" disabled>New request key ↗</button>
+      </section>
+      <section class="panel receipt">
+        <h2>Receipt <span id="status">Awaiting request</span></h2>
+        <p id="receipt-id">Each new key records one outcome.</p>
+        <div class="journey">
+          <div><strong id="tries">0</strong><small>Attempts</small></div>
+          <div><strong id="originals">0</strong><small>New receipts</small></div>
+          <div><strong id="replays">0</strong><small>Replays</small></div>
+          <div><strong id="conflicts">0</strong><small>Conflicts</small></div>
+        </div>
+        <div id="accounts"></div>
+        <p id="message" role="status">Choose “Race 8 copies” to send eight requests at the same time.</p>
+      </section>
+    </div>
+    <section class="reconcile">
+      <div class="intro"><h2>Reconciliation</h2><small>Whole ledger</small></div>
+      <dl>
+        <div><dt>Total balance</dt><dd id="total">—</dd></div>
+        <div><dt>Posted</dt><dd id="posted">—</dd></div>
+        <div><dt>Consumed</dt><dd id="consumed">—</dd></div>
+        <div><dt>Unacknowledged</dt><dd id="pending">—</dd></div>
+        <div><dt>Errors</dt><dd id="errors">—</dd></div>
+      </dl>
+    </section>
+    <section class="log">
+      <h2>Request history <button class="link" id="refresh">Refresh balances ↻</button></h2>
+      <div class="overflow">
+        <table>
+          <thead><tr><th>Attempt</th><th>Key</th><th>Cents</th><th>HTTP</th><th>Outcome</th><th>Receipt ID</th><th>ms</th></tr></thead>
+          <tbody id="history"></tbody>
+        </table>
+      </div>
+      <p id="hint">Requests from this tab will appear here. Reloading clears the view but leaves the database intact.</p>
+    </section>
+    <footer>Local experiment using synthetic funds. No authentication or live payments. Ledger entries and outbox events share a transaction. A separate consumer updates the projection.</footer>
+  </main>
+</body>
+</html>
