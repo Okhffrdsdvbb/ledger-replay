@@ -1,0 +1,11 @@
+/target/
+.env
+.env.*
+!.env.example
+*.log
+*.iml
+.idea/
+.vscode/
+__pycache__/
+*.pyc
+/.local/
