@@ -9,7 +9,8 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 FILES = ["Dockerfile", ".dockerignore", "compose.yaml", "target/ledger-replay.jar",
          "scripts/configure.py", "scripts/history.py", "scripts/load.py", "scripts/probe.py",
-         "scripts/test_history.py", "docs/deploy.md", "evidence/history.json.gz"]
+         "scripts/test_history.py", "scripts/verify_restore.sql", "docs/deploy.md",
+         "evidence/history.json.gz"]
 
 
 def build():

@@ -9,7 +9,15 @@
 
 All 16 accounts and balances are synthetic. The demo has no authentication. Keep it on loopback and use only disposable data.
 
-## Verify a recorded run in 10 seconds
+## Try the history explorer
+
+[Download one offline HTML file](https://github.com/Okhffrdsdvbb/ledger-replay/releases/latest/download/ledger-timeline.html) and open it in a browser. Select **History 10**. Call D would succeed right now. Why is the checker unwilling to put it first? Choose C, then D, and examine the balances. Switch to **Move original last** to force a contradiction.
+
+![Time intervals for eight HTTP calls and possible next steps in a legal order](docs/timeline.png)
+
+The explorer lets you follow any legal ordering of one eight-call batch. A subset dynamic program finds **24 to 720 legal orders per batch** in the 50 recorded histories. A separate test enumerates all 8! permutations per batch to check the complete set. [How it works](docs/timeline.md).
+
+## Verify the recorded run from source
 
 Python 3.10+ is enough for the offline experiment. Each history contains eight complete HTTP calls, invocation and response times, receipts, and balances before and after the race.
 
@@ -23,6 +31,8 @@ python3 scripts/history.py --check evidence/history.json.gz
 The checker must find a sequential order consistent with the real-time edges of each history. The bundled trace has **50 histories and 400 calls**. The negative controls include a transfer from an empty account that succeeds before the funding call begins. Total balances alone would miss that error. [Read the checker](scripts/history.py) · [Understand the limits](evidence/README.md)
 
 ## Run the lab
+
+A [prebuilt deployment archive](https://github.com/Okhffrdsdvbb/ledger-replay/releases/latest/download/ledger-replay-deploy.tar.gz) and [its SHA-256 file](https://github.com/Okhffrdsdvbb/ledger-replay/releases/latest/download/ledger-replay-deploy.tar.gz.sha256) are available for small Linux servers. Follow the [SSH and restore guide](docs/deploy.md). The package contains the JAR and Compose files. It needs Python 3.10+, Docker Compose v2 and network access for the container images.
 
 With JDK 21, Maven 3.9+, Python 3.10+ and Docker Compose v2, run these commands from the repository root. The initial package command skips integration tests to build the JAR before PostgreSQL starts. See below to run all tests.
 

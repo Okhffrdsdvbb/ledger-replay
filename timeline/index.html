@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+  <title>Ledger Replay · History explorer</title>
+  <link rel="icon" href="data:,">
+  <style>{{STYLE}}</style>
+</head>
+<body>
+  <header>
+    <nav>
+      <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+        <rect x="1" y="1" width="34" height="34" rx="9" fill="#2452d4"/>
+        <path d="M8 11H26M8 18H20M16 25H27" stroke="white" stroke-width="3"/>
+        <path d="M24 15L28 18L24 21Z" fill="#b8e6ff"/>
+      </svg>
+      <strong>Ledger Replay</strong>
+      <span class="edition" id="edition"></span>
+      <span class="flag" id="offline"></span>
+      <button id="language">中文</button>
+    </nav>
+  </header>
+  <main>
+    <div class="intro">
+      <div><h1 id="heading"></h1><p id="subtitle"></p></div>
+      <div class="stepper">
+        <button id="previous" aria-label="Previous">‹</button>
+        <select id="round" aria-label="History"></select>
+        <button id="forward" aria-label="Next">›</button>
+      </div>
+    </div>
+    <div class="layout">
+      <section class="card history">
+        <div class="cardhead">
+          <h2 id="history"></h2>
+          <div class="toggle"><button id="real"></button><button id="fault"></button></div>
+        </div>
+        <div class="lane headerline">
+          <span id="req"></span><span id="money"></span><div class="axis"><span>0</span><span id="mid"></span><span id="scale"></span></div>
+          <span id="result"></span>
+        </div>
+        <div id="calls"></div>
+        <div id="inspector" aria-live="polite">
+          <div class="line"><b id="focus"></b><span id="duration"></span></div>
+          <p id="detail"></p>
+          <button class="choose" id="choose"></button>
+        </div>
+      </section>
+      <aside>
+        <section class="card sequence">
+          <div class="cardhead"><h2 id="orders"></h2><span class="step" id="progress"></span></div>
+          <div id="count" role="status"></div>
+          <p id="hint"></p>
+          <div id="slots"></div>
+          <div class="buttons"><button id="undo"></button><button id="next"></button><button id="finish"></button></div>
+        </section>
+        <section class="card accounts">
+          <div class="cardhead"><h2 id="balances"></h2><span id="unit"></span></div>
+          <div id="balancesRows"></div>
+          <div id="total"></div>
+        </section>
+      </aside>
+    </div>
+    <footer><p id="scope"></p><a href="https://github.com/Okhffrdsdvbb/ledger-replay/blob/main/docs/timeline.md" target="_blank" rel="noopener noreferrer" id="learn"></a></footer>
+    <noscript>This offline explorer needs JavaScript.</noscript>
+  </main>
+  <script type="application/json" id="evidence">{{DATA}}</script>
+  <script>{{SCRIPT}}</script>
+</body>
+</html>

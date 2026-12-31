@@ -24,6 +24,10 @@ jobs:
         run: |
           python scripts/test_history.py -v
           python scripts/history.py --check evidence/history.json.gz
+          python scripts/test_orders.py -v
+          python scripts/timeline.py
+          (cd target && sha256sum -c ledger-timeline.html.sha256)
+          node --check timeline/app.js
           node --check src/main/resources/static/lab.js
       - name: Boot PostgreSQL on loopback for the integration tests
         run: |
@@ -59,6 +63,19 @@ jobs:
           for service in app db; do
             docker inspect --format '{{.Name}} memory={{.HostConfig.Memory}} nanocpus={{.HostConfig.NanoCpus}} oom={{.State.OOMKilled}}' "$(docker compose ps -q "$service")"
           done
+      - name: Restore the backup into a separate database and compare all six application tables
+        run: |
+          docker compose stop app
+          docker compose exec -T db pg_dump -U ledger -d ledger -Fc > target/ledger.dump
+          test -s target/ledger.dump
+          docker compose exec -T db createdb -U ledger restore_check
+          docker compose exec -T db pg_restore -U ledger --exit-on-error -d restore_check < target/ledger.dump
+          for name in ledger restore_check; do
+            docker compose exec -T db psql -XqAt -v ON_ERROR_STOP=1 -U ledger -d "$name" < scripts/verify_restore.sql > "target/$name.rows"
+            test -s "target/$name.rows"
+          done
+          cmp target/ledger.rows target/restore_check.rows
+          head -n 1 target/restore_check.rows
       - name: Show container diagnostics on failure
         if: failure()
         run: docker compose logs --tail 60

@@ -30,6 +30,8 @@ python3 --version
 
 ## 2 · 把构建移到本地
 
+[下载部署包](https://github.com/Okhffrdsdvbb/ledger-replay/releases/latest/download/ledger-replay-deploy.tar.gz)和[校验文件](https://github.com/Okhffrdsdvbb/ledger-replay/releases/latest/download/ledger-replay-deploy.tar.gz.sha256)，将它们保存在同一目录。压缩包含已编译的 JAR、Compose 配置、练习脚本和本文档。凭据在你的服务器首次运行时生成。
+
 有现成部署包和校验文件时，直接在两份文件所在目录执行 `scp`。从源码重新生成时，在安装好 JDK 21、Maven 3.9+ 和 Python 3.10+ 的开发机上执行以下命令。完整的 PostgreSQL 测试见项目首页。
 
 ~~~powershell
@@ -96,6 +98,8 @@ docker compose stats --no-stream
 下列备份仅包含模拟数据。先确认磁盘空间，并使用新的文件名。备份后检查文件并在独立临时库中验证恢复，避免覆盖原始账本。
 
 ~~~sh
+# 停止写入，避免比对时原库继续变化。保持 db 容器运行。
+docker compose stop app
 backup="ledger-$(date +%Y%m%d-%H%M%S).dump"
 docker compose exec -T db pg_dump -U ledger -d ledger -Fc > "$backup"
 test -s "$backup" && ls -lh "$backup"
@@ -103,7 +107,15 @@ checkdb="restore_$(date +%s)"
 docker compose exec -T db createdb -U ledger "$checkdb"
 docker compose exec -T db pg_restore -U ledger --exit-on-error -d "$checkdb" < "$backup"
 docker compose exec -T db psql -U ledger -d "$checkdb" -c 'SELECT * FROM ledger_audit'
-docker compose stop app
+(
+  set -eu
+  for name in ledger "$checkdb"; do
+    docker compose exec -T db psql -XqAt -v ON_ERROR_STOP=1 -U ledger -d "$name" < scripts/verify_restore.sql > "$backup.$name.rows"
+    test -s "$backup.$name.rows"
+  done
+  cmp "$backup.ledger.rows" "$backup.$checkdb.rows"
+  echo "原库与恢复库的六张业务表和对账结果一致"
+)
 docker compose restart db
 docker compose up -d --wait db
 docker compose up -d app
@@ -111,6 +123,8 @@ python3 scripts/probe.py --key "$key" --expect-replay
 ~~~
 
 在同一个 Shell 保留前文的 `key`。检查临时库名后，可按需清理自己创建的临时库。用 `docker compose stop` 暂停整套服务，用 `docker compose up -d` 重启，或用 `docker compose down` 删除容器并保留数据库卷。切勿误删数据卷或 .env 文件。升级前备份，保留当前可运行版本与凭据。若新版本带有数据库迁移，应先在备份副本上验证，不要假定旧程序一定兼容新表结构。
+
+`verify_restore.sql` 在同一个只读快照内检查对账结果，再按主键导出六张业务表。两边都通过且 `cmp` 没有差异才会打印一致。如果报错，请保留备份和输出，先调查是导出失败、表内容不同，还是原库仍有其他写入。上述比对不覆盖数据库权限和配置。备份、.rows 与 .env 都不应提交到 Git。
 
 ## 6 · 判断要不要加内存
 

@@ -104,17 +104,21 @@ def step(op, balances, receipts):
     return new, {**receipts, key: (cmd, expected, code)}
 
 
-def witness(history):
-    """Enumerate legal topological orders. Return one witness or None.
+def real_time_edges(ops):
+    """Calls that strictly finished before another began must come first.
 
-    Every completion strictly before another invocation creates a precedence
-    edge. For ties at the timer's resolution we conservatively allow both orders.
+    Equal timestamps at the timer's resolution conservatively allow both orders.
     """
-    ops = history["calls"]
     if not 1 <= len(ops) <= 10 or any(o["start"] > o["end"] for o in ops):
         raise ValueError("expected 1..10 complete calls with ordered timestamps")
-    prerequisites = [sum(1 << j for j, other in enumerate(ops) if other["end"] < op["start"])
-                     for op in ops]
+    return [sum(1 << j for j, other in enumerate(ops) if other["end"] < op["start"])
+            for op in ops]
+
+
+def witness(history):
+    """Enumerate legal topological orders. Return one witness or None."""
+    ops = history["calls"]
+    prerequisites = real_time_edges(ops)
     full = (1 << len(ops)) - 1
     failed = set()
 

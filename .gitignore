@@ -3,6 +3,8 @@
 .env.*
 !.env.example
 *.log
+*.dump
+*.rows
 *.iml
 .idea/
 .vscode/
